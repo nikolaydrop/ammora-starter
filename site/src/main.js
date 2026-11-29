@@ -1,5 +1,5 @@
 import {
-  AmmoraDataApiClient, ammoraRouteDeployments, getAmmoraRouteDeployment,
+  ammoraRouteDeployments, getAmmoraRouteDeployment,
   buildV3NativePoolExactInput, buildV3PoolExactInputForNative, TAMM_GIWA_SEPOLIA_WETH,
 } from "@ammora-protocol/sdk";
 import {
@@ -12,7 +12,7 @@ import {
    pool, the native router that executes the swap, and quoteToken (the wrapped native token the pool is priced in). */
 const TOKEN_LIST = [
   { symbol: "ETH",  name: "Ether (native)", address: null, decimals: 18, icon: "⟠" },
-  { symbol: "tAMM", name: "tAmm Coin", address: "0x10b3cc2fc981277ada576891cf649d0aba768b06", decimals: 6, icon: "🪙",
+  { symbol: "tAMM", name: "tAmm Coin", address: "0x10b3cc2fc981277ada576891cf649d0aba768b06", decimals: 6, icon: "🪙", tag: "Graduated pool",
     pool: "0x1EF92A6a9BB4bBed2b385Dd5E688F88e7965BCf8", router: "0x4FC91b90087288520A7bB4aA7Ab5441bb4E9C496", quoteToken: TAMM_GIWA_SEPOLIA_WETH },
   // { symbol: "ABC", name: "My coin", address: "0x...", decimals: 18, icon: "🐙", pool: "0x...", router: "0x...", quoteToken: "0x..." },
 ];
@@ -24,7 +24,6 @@ const POOL_ABI = [{ type: "function", name: "quoteExactIn", stateMutability: "vi
   inputs: [{ name: "tokenIn", type: "address" }, { name: "amountIn", type: "uint256" }], outputs: [{ name: "amountOut", type: "uint256" }] }];
 
 const CHAIN_ID = 91342;
-const DATA_API = "https://ammora-giwa-sepolia-data.fly.dev";
 const FALLBACK_RPC = "https://sepolia-rpc-flashblocks.giwa.io"; // second official GIWA Sepolia endpoint
 const RPC_TIMEOUT_MS = 15000;   // every price request gives up after 15 s, then the Retry button appears
 const D = getAmmoraRouteDeployment(ammoraRouteDeployments, CHAIN_ID);
@@ -135,7 +134,6 @@ async function readCustom(s) {
     if (addr.value.trim() === a) info.textContent = /not a token contract/.test(t) ? t : "Could not read this token. Check the address and your connection.";
   }
 }
-const useCustomAddress = (s, address) => { st[s].index = -1; ui(s).addr.value = address; renderPicker(s); readCustom(s); };
 
 $("flip").onclick = () => {
   [st.From, st.To] = [st.To, st.From];
@@ -353,36 +351,42 @@ async function doSwap() {
 }
 $("swap").onclick = doSwap;
 
-/* ---------- launches list ---------- */
-async function loadLaunches() {
-  const box = $("launches"), hint = $("launchHint");
-  try {
-    const { items } = await withTimeout(new AmmoraDataApiClient(DATA_API).getLaunches({ chainId: BigInt(CHAIN_ID) }), 10000, "timeout");
-    box.replaceChildren();
-    if (!items.length) { box.textContent = "No launches yet 🐙"; return; }
-    for (const l of items.slice(0, 24)) {
-      const d = el("div", "item");
-      const av = el("div", "av"), h = parseInt(l.address.slice(2, 8), 16) % 360;
-      av.style.background = `linear-gradient(135deg,hsl(${h} 85% 60%),hsl(${(h + 70) % 360} 85% 55%))`;
-      const a = el("div", null, short(l.address)); a.style.fontWeight = "600";
-      const c = el("span", `chip ${/^[A-Z_]+$/.test(l.status) ? l.status : ""}`, l.status);
-      const s = el("div", "mut", `block ${l.createdBlock}`);
-      const k = el("a", null, "explorer"); k.target = "_blank"; k.rel = "noopener";
-      k.href = explorer(`token/${l.address}`); k.onclick = (e) => e.stopPropagation();
-      d.append(av, a, c, s, k);
-      d.onclick = () => { useCustomAddress("To", l.address); $("swapcard").scrollIntoView({ behavior: "smooth" }); };
-      box.append(d);
-    }
-    hint.hidden = false;
-  } catch (e) {
-    console.warn("Launches could not be loaded:", e?.message ?? e);
-    box.textContent = "Couldn't load launches"; hint.hidden = true;
+/* ---------- launches: every token in TOKEN_LIST that has a pool (the faucet button lives in the HTML) ---------- */
+function goSwap(tokenIndex) { // ETH to this token
+  st.From.index = TOKENS.findIndex((t) => t.native); st.To.index = tokenIndex;
+  customMeta.From = customMeta.To = null;
+  for (const s of SIDES) { ui(s).addr.value = ""; ui(s).info.textContent = ""; renderPicker(s); }
+  refreshBalances(); schedule();
+  $("swapcard").scrollIntoView({ behavior: "smooth" });
+}
+function renderLaunches() {
+  const box = $("launches"); box.replaceChildren();
+  const list = TOKENS.map((t, i) => ({ t, i })).filter(({ t }) => t.address && t.pool && t.router);
+  if (!list.length) { box.textContent = "No launches yet 🐙"; return; }
+  for (const { t, i } of list) {
+    const card = el("div", "item tok"), av = el("div", "av", t.icon), hue = parseInt(t.address.slice(2, 8), 16) % 360;
+    av.style.background = `linear-gradient(135deg,hsl(${hue} 85% 84%),hsl(${(hue + 70) % 360} 85% 76%))`;
+    const body = el("div", "tt");
+    body.append(el("b", null, t.symbol), el("span", "mut", t.tag ? `${t.name} · ${t.tag}` : t.name), el("span", "mut mono", short(t.address)));
+    const swapBtn = el("button", "mini", `Swap ETH ⇄ ${t.symbol}`); swapBtn.type = "button";
+    const ex = el("a", "mini ghost", "Explorer"); ex.href = explorer(`token/${t.address}`); ex.target = "_blank"; ex.rel = "noopener noreferrer";
+    const cp = el("button", "mini ghost", "Copy"); cp.type = "button";
+    swapBtn.onclick = (e) => { e.stopPropagation(); goSwap(i); };
+    ex.onclick = (e) => e.stopPropagation();
+    cp.onclick = async (e) => {
+      e.stopPropagation();
+      try { await navigator.clipboard.writeText(t.address); cp.textContent = "Copied"; } catch { cp.textContent = "Copy failed"; }
+      setTimeout(() => { cp.textContent = "Copy"; }, 1500);
+    };
+    const acts = el("div", "acts"); acts.append(swapBtn, ex, cp); body.append(acts);
+    card.append(av, body); card.onclick = () => goSwap(i);
+    box.append(card);
   }
 }
 
 /* ---------- start ---------- */
 for (const s of SIDES) buildPicker(s);
-syncChips(); updateWalletUi(); fit($("amt")); loadLaunches(); runQuote();
+syncChips(); updateWalletUi(); fit($("amt")); renderLaunches(); runQuote();
 if (eth) { // pick up a wallet that is already connected to this site, without a popup
   eth.request({ method: "eth_accounts" }).then(async (accs) => {
     if (accs?.[0]) { setAccount(accs[0]); await syncChain(); refreshBalances(); }
