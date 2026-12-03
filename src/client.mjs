@@ -1,5 +1,3 @@
-console.log("=== CLIENT LOADED ===");
-
 import {
   giwaSepoliaAutoRouteDeployment,
   resolveAmmoraFinalizedHead,
@@ -7,11 +5,10 @@ import {
 import { createPublicClient, http } from "viem";
 
 export const CHAIN_ID = 91342;
+const deployment = giwaSepoliaAutoRouteDeployment;
 const RPC_URL = "https://sepolia-rpc.giwa.io";
 
 export async function createReadOnlyRoutes() {
-  console.log("Inside createReadOnlyRoutes");
-
   const client = createPublicClient({
     chain: {
       id: 91342,
@@ -23,7 +20,12 @@ export async function createReadOnlyRoutes() {
   });
 
   const head = await client.getBlockNumber();
-  console.log("Block number:", head.toString());
+  const verificationBlock = await resolveAmmoraFinalizedHead([client], 12n);
 
-  return { head, client };
+  return {
+    client,
+    head,
+    verificationBlock,
+    deployment,
+  };
 }
