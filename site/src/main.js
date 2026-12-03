@@ -225,7 +225,9 @@ function setAccount(a) {
 }
 function updateWalletUi() {
   const wrong = !!account && walletChain !== CHAIN_ID;
-  $("connect").textContent = account ? short(account) : "Connect wallet";
+  const c = $("connect");
+  c.querySelector(".wl").textContent = account ? short(account) : "Connect wallet";
+  c.querySelector(".ws").textContent = account ? `${account.slice(0, 4)}…${account.slice(-2)}` : "Connect";
   $("switchNet").hidden = !wrong;
   $("swap").textContent = !account ? "Connect wallet to swap" : wrong ? "Switch to GIWA Sepolia" : "Swap";
 }
@@ -243,7 +245,7 @@ async function switchChain() {
       await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: D.chainName,
         nativeCurrency: D.nativeCurrency, rpcUrls: RPC_URLS, blockExplorerUrls: [D.blockExplorerUrl] }] });
     }
-    await syncChain(); refreshBalances();
+    await syncChain(); refreshAll();
   } catch (e) { console.error("Network switch failed:", e); msg(`Could not switch network: ${errText(e)}`, "er"); }
 }
 async function connectWallet() {
@@ -251,15 +253,15 @@ async function connectWallet() {
   try {
     const accs = await eth.request({ method: "eth_requestAccounts" });
     setAccount(accs[0]); await syncChain();
-    refreshBalances(); // loads on its own, it does not wait for the price or anything else
+    refreshAll(); // loads on its own, it does not wait for the price or anything else
     walletChain === CHAIN_ID ? msg("Wallet connected to GIWA Sepolia.", "ok") : msg("Wallet connected, but it is on another network. Switch to GIWA Sepolia.", "er");
   } catch (e) { console.error("Wallet connection failed:", e); msg(`Wallet error: ${errText(e)}`, "er"); }
 }
 $("connect").onclick = connectWallet;
 $("switchNet").onclick = switchChain;
 if (eth?.on) {
-  eth.on("accountsChanged", (accs) => { setAccount(accs?.[0] ?? null); refreshBalances(); });
-  eth.on("chainChanged", async () => { await syncChain(); refreshBalances(); });
+  eth.on("accountsChanged", (accs) => { setAccount(accs?.[0] ?? null); refreshAll(); });
+  eth.on("chainChanged", async () => { await syncChain(); refreshAll(); });
 }
 
 const balances = { From: null, To: null };
@@ -276,6 +278,7 @@ function renderBalances() {
   $("maxBtn").hidden = !(balances.From > 0n);
 }
 let balSeq = 0;
+function refreshAll() { refreshBalances(); refreshPortfolio(); }
 async function refreshBalances() {
   const my = ++balSeq;
   $("balErr").hidden = true; balances.From = balances.To = null; renderBalances();
@@ -343,7 +346,7 @@ async function doSwap() {
     try { await pub.estimateGas({ account, ...tx }); } // surfaces the real revert reason before anything is sent
     catch (e) { console.error("Swap simulation failed:", e); msg(`The swap would fail: ${errText(e)}`, "er"); return; }
     await sendAndWatch("Swap", () => wallet.sendTransaction({ account, chain, ...tx }));
-    refreshBalances(); runQuote(true);
+    refreshAll(); runQuote(true);
   } catch (e) {
     console.error("Swap failed:", e);
     if (!e.reported) msg(`Swap failed: ${errText(e)}`, "er");
@@ -351,44 +354,184 @@ async function doSwap() {
 }
 $("swap").onclick = doSwap;
 
-/* ---------- launches: every token in TOKEN_LIST that has a pool (the faucet button lives in the HTML) ---------- */
-function goSwap(tokenIndex) { // ETH to this token
+/* ---------- pages (hash routing): #/ swap, #/launch placeholder, #/portfolio ---------- */
+const ROUTES = { "": "swap", "/": "swap", "/launch": "launch", "/portfolio": "portfolio" };
+function route() {
+  const page = ROUTES[location.hash.replace(/^#/, "")] ?? "swap";
+  for (const m of document.querySelectorAll("main.page")) m.hidden = m.dataset.page !== page;
+  for (const a of document.querySelectorAll("[data-route]")) {
+    if (a.dataset.route === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  closeSheet(); window.scrollTo(0, 0);
+  if (page === "portfolio") refreshPortfolio();
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- use a token from a list in the swap form ---------- */
+function toSwapCard() { $("swapcard").scrollIntoView({ behavior: "smooth" }); }
+function goSwap(tokenIndex) { // ETH to a configured token
   st.From.index = TOKENS.findIndex((t) => t.native); st.To.index = tokenIndex;
   customMeta.From = customMeta.To = null;
   for (const s of SIDES) { ui(s).addr.value = ""; ui(s).info.textContent = ""; renderPicker(s); }
-  refreshBalances(); schedule();
-  $("swapcard").scrollIntoView({ behavior: "smooth" });
+  refreshBalances(); schedule(); toSwapCard();
 }
-function renderLaunches() {
-  const box = $("launches"); box.replaceChildren();
-  const list = TOKENS.map((t, i) => ({ t, i })).filter(({ t }) => t.address && t.pool && t.router);
-  if (!list.length) { box.textContent = "No launches yet 🐙"; return; }
-  for (const { t, i } of list) {
-    const card = el("div", "item tok"), av = el("div", "av", t.icon), hue = parseInt(t.address.slice(2, 8), 16) % 360;
-    av.style.background = `linear-gradient(135deg,hsl(${hue} 85% 84%),hsl(${(hue + 70) % 360} 85% 76%))`;
-    const body = el("div", "tt");
-    body.append(el("b", null, t.symbol), el("span", "mut", t.tag ? `${t.name} · ${t.tag}` : t.name), el("span", "mut mono", short(t.address)));
-    const swapBtn = el("button", "mini", `Swap ETH ⇄ ${t.symbol}`); swapBtn.type = "button";
-    const ex = el("a", "mini ghost", "Explorer"); ex.href = explorer(`token/${t.address}`); ex.target = "_blank"; ex.rel = "noopener noreferrer";
-    const cp = el("button", "mini ghost", "Copy"); cp.type = "button";
-    swapBtn.onclick = (e) => { e.stopPropagation(); goSwap(i); };
-    ex.onclick = (e) => e.stopPropagation();
-    cp.onclick = async (e) => {
-      e.stopPropagation();
-      try { await navigator.clipboard.writeText(t.address); cp.textContent = "Copied"; } catch { cp.textContent = "Copy failed"; }
-      setTimeout(() => { cp.textContent = "Copy"; }, 1500);
-    };
-    const acts = el("div", "acts"); acts.append(swapBtn, ex, cp); body.append(acts);
-    card.append(av, body); card.onclick = () => goSwap(i);
-    box.append(card);
+function goSwapAddress(address) { // ETH to a token that is not in TOKEN_LIST: it goes in as a custom token
+  st.From.index = TOKENS.findIndex((t) => t.native); st.To.index = -1;
+  customMeta.From = customMeta.To = null;
+  ui("From").addr.value = ""; ui("From").info.textContent = ""; ui("To").addr.value = address;
+  SIDES.forEach(renderPicker); readCustom("To"); refreshBalances(); schedule(); toSwapCard();
+}
+function pickRow(r) { closeSheet(); if (r.index >= 0) goSwap(r.index); else if (r.address) goSwapAddress(r.address); }
+
+/* ---------- top tokens, 24h ----------
+   Neither the Ammora Data API nor the pool contracts publish a 24h volume ranking, so by default this card lists the
+   tokens that have a pool in TOKEN_LIST, priced straight from the pool. If you get a JSON feed with volumes, put its URL here:
+   [{ "symbol": "tAMM", "name": "tAmm Coin", "address": "0x...", "volume24h": 123456, "priceUsd": 0.5 }]  (or { "items": [...] }) */
+const TOP_TOKENS_FEED = "";
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+let topRows = [], topNote = "";
+const hueOf = (r) => { const s = r.address ?? r.symbol ?? "?"; return s.startsWith("0x") ? parseInt(s.slice(2, 8), 16) % 360 : [...s].reduce((n, c) => n + c.charCodeAt(0) * 7, 0) % 360; };
+function avatarEl(r) {
+  const a = el("div", "av", r.icon ?? (r.symbol?.[0]?.toUpperCase() ?? "?")), h = hueOf(r);
+  a.style.background = `linear-gradient(135deg,hsl(${h} 85% 84%),hsl(${(h + 70) % 360} 85% 76%))`;
+  return a;
+}
+function rowEl(r) {
+  const b = el("button", "trow"); b.type = "button"; b.setAttribute("aria-label", `Swap ETH for ${r.symbol}`);
+  const nm = el("span", "tn"); nm.append(el("b", null, r.symbol), el("small", null, r.name ?? ""));
+  const v = el("span", "tv"); v.append(el("b", null, r.priceText ?? r.volText ?? "—")); if (r.priceTitle) v.title = r.priceTitle;
+  if (r.priceText && r.volText) v.append(el("small", null, `Vol 24h ${r.volText}`));
+  b.append(avatarEl(r), nm, v); b.onclick = () => pickRow(r);
+  return b;
+}
+function renderTops() {
+  const box = $("topRows"); box.replaceChildren();
+  if (!topRows.length) box.append(el("p", "tnote", "No tokens to show yet 🐙"));
+  for (const r of topRows.slice(0, 4)) box.append(rowEl(r));
+  $("topNote").textContent = topNote; $("topNote").hidden = !topNote;
+  const list = $("sheetRows"); list.replaceChildren(...topRows.map(rowEl));
+  if (!topRows.length) list.append(el("p", "tnote", "No tokens to show yet 🐙"));
+  $("sheetNote").textContent = topNote; $("sheetNote").hidden = !topNote;
+}
+const SUB = "₀₁₂₃₄₅₆₇₈₉";
+function fmtPrice(v) { // very small prices as 0.0₈3947: the subscript is the number of zeros after the decimal point
+  const n = Number(v);
+  if (!(n > 0) || n >= 0.0001) return n.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+  const [mant, exp] = n.toExponential(3).split("e"), zeros = -Number(exp) - 1;
+  return `0.0${[...String(zeros)].map((d) => SUB[d]).join("")}${mant.replace(".", "")}`;
+}
+async function onChainPrice(t) { // price of 1 token in ETH, read from its pool
+  const raw = await withTimeout(pub.readContract({ address: t.pool, abi: POOL_ABI, functionName: "quoteExactIn", args: [t.address, 10n ** BigInt(t.decimals)] }), RPC_TIMEOUT_MS, "The RPC did not answer within 15 seconds.");
+  return `${fmtPrice(formatEther(raw))} ETH`;
+}
+async function fetchFeed() {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const res = await fetch(TOP_TOKENS_FEED, { signal: ctl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json(), list = Array.isArray(json) ? json : (json.items ?? json.tokens ?? []);
+    const num = (...vals) => { for (const x of vals) { const n = Number(x); if (x != null && x !== "" && Number.isFinite(n)) return n; } return null; };
+    return list.map((x) => {
+      const a = x.address ?? x.token, address = isAddress(a ?? "") ? norm(a) : null;
+      const vol = num(x.volume24h, x.volume24hUsd, x.volumeUsd24h, x.volume_usd_24h, x.volume_24h), price = num(x.priceUsd, x.price_usd, x.price);
+      return { symbol: String(x.symbol ?? x.ticker ?? "").slice(0, 12), name: x.name ? String(x.name).slice(0, 40) : "",
+        icon: typeof x.icon === "string" && x.icon.length <= 4 ? x.icon : null, address, index: address ? TOKENS.findIndex((t) => t.address === address) : -1, vol,
+        priceText: price != null ? `$${price.toLocaleString("en-US", { maximumSignificantDigits: 5 })}` : null, volText: vol != null ? `$${compact.format(vol)}` : null };
+    }).filter((r) => r.symbol).sort((p, q) => (q.vol ?? -1) - (p.vol ?? -1));
+  } finally { clearTimeout(timer); }
+}
+async function loadTops() {
+  topRows = TOKENS.map((t, i) => ({ t, i })).filter(({ t }) => t.address && t.pool && t.router)
+    .map(({ t, i }) => ({ symbol: t.symbol, name: t.name, icon: t.icon, address: t.address, index: i, priceText: null, volText: null }));
+  topNote = ""; renderTops();
+  if (TOP_TOKENS_FEED) {
+    try { const feed = await fetchFeed(); if (feed.length) { topRows = feed; renderTops(); return; } topNote = "The volume feed returned no tokens. Showing tokens with an Ammora pool."; }
+    catch (e) { console.warn("Top tokens feed failed:", e); topNote = "Could not load the 24h volume feed. Showing tokens with an Ammora pool."; }
+  } else topNote = "24h volume data is not connected yet. Showing tokens with an Ammora pool.";
+  renderTops();
+  await Promise.all(topRows.map(async (r) => {
+    try { r.priceText = await onChainPrice(TOKENS[r.index]); } catch (e) { console.warn("Price failed:", r.symbol, e); }
+  }));
+  renderTops();
+}
+let sheetOpener = null, sheetTimer = 0;
+function openSheet() {
+  sheetOpener = document.activeElement; clearTimeout(sheetTimer);
+  const w = $("sheetWrap"); w.hidden = false; document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => w.classList.add("open")); $("sheetClose").focus();
+}
+function closeSheet() {
+  const w = $("sheetWrap"); if (w.hidden) return;
+  w.classList.remove("open"); document.body.style.overflow = "";
+  sheetTimer = setTimeout(() => { w.hidden = true; }, 230); sheetOpener?.focus?.();
+}
+$("moreBtn").onclick = openSheet; $("sheetClose").onclick = closeSheet; $("scrim").onclick = closeSheet;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+
+/* ---------- portfolio: the tokens in the connected wallet ---------- */
+const pf = { rows: [], loading: false, note: "", err: "" };
+let pfSeq = 0;
+async function explorerTokens(addr) { // best effort: other ERC-20 tokens the block explorer knows about (Blockscout API)
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const res = await fetch(`${D.blockExplorerUrl.replace(/\/$/, "")}/api/v2/addresses/${addr}/token-balances`, { signal: ctl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const out = [];
+    for (const x of await res.json()) {
+      try {
+        const tk = x.token, a = tk?.address_hash ?? tk?.address, value = BigInt(x.value ?? "0");
+        if (!isAddress(a ?? "") || value <= 0n || (tk.type && tk.type !== "ERC-20")) continue;
+        out.push({ icon: "🪙", symbol: String(tk.symbol ?? short(a)).slice(0, 12), name: String(tk.name ?? "Token").slice(0, 40), address: norm(a), amount: fmtBal(formatUnits(value, Number(tk.decimals ?? 18))) });
+      } catch { /* skip a malformed entry */ }
+    }
+    return out;
+  } finally { clearTimeout(timer); }
+}
+async function refreshPortfolio() {
+  const my = ++pfSeq;
+  pf.rows = []; pf.err = ""; pf.note = ""; pf.loading = false; renderPortfolio();
+  if (!eth || !account || walletChain !== CHAIN_ID) return;
+  pf.loading = true; renderPortfolio();
+  const res = await Promise.allSettled(TOKENS.map((t) => balanceOf(t)));
+  if (my !== pfSeq) return;
+  const rows = [], errs = [];
+  res.forEach((r, i) => {
+    const t = TOKENS[i];
+    if (r.status === "fulfilled") rows.push({ icon: t.icon, symbol: t.symbol, name: t.name, address: t.address, amount: fmtBal(t.native ? formatEther(r.value) : formatUnits(r.value, t.decimals)) });
+    else { console.error(`Portfolio balance failed (${t.symbol}):`, r.reason); errs.push(`${t.symbol}: ${errText(r.reason)}`); }
+  });
+  pf.rows = rows; pf.err = errs.length ? `Could not read some balances. ${errs.join(" | ")}` : ""; pf.loading = false; renderPortfolio();
+  try {
+    const extra = await explorerTokens(account);
+    if (my !== pfSeq) return;
+    for (const x of extra) if (!rows.some((r) => r.address === x.address)) rows.push(x);
+  } catch (e) { console.warn("Explorer token list unavailable:", e?.message ?? e); if (my === pfSeq) pf.note = "Showing the tokens this site knows about."; }
+  if (my === pfSeq) { pf.rows = rows; renderPortfolio(); }
+}
+function renderPortfolio() {
+  const body = $("pfBody"); body.replaceChildren();
+  $("pfSub").textContent = account ? `Wallet ${short(account)} on GIWA Sepolia` : "The tokens in your wallet on GIWA Sepolia.";
+  const center = (text, label, fn) => {
+    const c = el("div", "pcenter"); c.append(el("p", null, text));
+    const b = el("button", "swap", label); b.type = "button"; b.onclick = fn; c.append(b); body.append(c);
+  };
+  if (!account) return center("Connect your wallet to see your tokens.", "Connect wallet", connectWallet);
+  if (walletChain !== CHAIN_ID) return center("Your wallet is on another network.", "Switch to GIWA Sepolia", switchChain);
+  if (pf.loading && !pf.rows.length) return body.append(el("p", "tnote", "Loading balances..."));
+  for (const r of pf.rows) {
+    const row = el("div", "prow"), nm = el("span", "tn");
+    nm.append(el("b", null, r.symbol), el("small", null, r.name));
+    row.append(avatarEl(r), nm, el("span", "pa", r.amount)); body.append(row);
   }
+  if (pf.err) { const e = el("p", "tnote", pf.err); e.style.color = "var(--err)"; body.append(e); const b = el("button", "retry", "Retry"); b.type = "button"; b.onclick = refreshPortfolio; body.append(b); }
+  if (pf.note) body.append(el("p", "tnote", pf.note));
 }
 
 /* ---------- start ---------- */
 for (const s of SIDES) buildPicker(s);
-syncChips(); updateWalletUi(); fit($("amt")); renderLaunches(); runQuote();
+syncChips(); updateWalletUi(); fit($("amt")); route(); loadTops(); renderPortfolio(); runQuote();
 if (eth) { // pick up a wallet that is already connected to this site, without a popup
   eth.request({ method: "eth_accounts" }).then(async (accs) => {
-    if (accs?.[0]) { setAccount(accs[0]); await syncChain(); refreshBalances(); }
+    if (accs?.[0]) { setAccount(accs[0]); await syncChain(); refreshAll(); }
   }).catch((e) => console.error("eth_accounts failed:", e));
 }

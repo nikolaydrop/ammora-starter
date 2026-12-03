@@ -30,14 +30,23 @@
   [hidden]{display:none!important}
   html{min-height:100%}
   body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--text);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;padding-bottom:calc(var(--floor) + 18px)}
+  button{font:inherit;cursor:pointer;border:0}
+  /* ----- header ----- */
   header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:rgba(255,255,255,.65);backdrop-filter:blur(10px)}
-  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;color:inherit;text-decoration:none}
   .brand img.logo{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 62%;flex:none}
   .brand b{font-size:19px;display:block;line-height:1.1}
-  .brand small{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px;margin-top:2px}.brand small img{height:20px;border-radius:4px}
-  nav{display:none;gap:22px;font-weight:600}nav a{color:var(--purple);text-decoration:none}
-  button{font:inherit;cursor:pointer;border:0}
+  .brand small{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px;margin-top:2px;white-space:nowrap}
+  .abadge{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;padding:4px;line-height:0}
+  .abadge img{display:block;height:14px;width:auto}
+  nav{display:none;gap:22px;font-weight:600}nav a{color:var(--purple);text-decoration:none;padding:4px 0}
+  nav a[aria-current=page]{box-shadow:0 2px 0 var(--purple)}
+  .hright{display:flex;align-items:center;gap:8px}
   .wallet{background:var(--purple);color:#fff;padding:10px 14px;border-radius:16px;font-weight:600;font-size:14px;white-space:nowrap}
+  .ws,.sh{display:none}
+  .pf{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:#fff;color:var(--purple);box-shadow:0 2px 8px rgba(118,69,217,.15);text-decoration:none;flex:none}
+  .pf svg{width:22px;height:22px}.pf[aria-current=page]{background:var(--purple);color:#fff}
+  /* ----- pages and cards ----- */
   main{position:relative;z-index:1;flex:1;width:100%;max-width:clamp(420px,46vw,680px);margin:clamp(96px,11vh,130px) auto 26px;padding:0 14px}
   .card{position:relative;background:var(--card);border-radius:clamp(28px,6vw,40px);padding:clamp(18px,4.5vw,32px);box-shadow:var(--shadow)}
   .mascot{--m:clamp(88px,22vw,124px);position:absolute;top:calc(var(--m)*-.64);right:20px;width:var(--m);height:var(--m);border-radius:50%;object-fit:cover;object-position:50% 62%;border:4px solid var(--card);box-shadow:var(--shadow);animation:bob 3s ease-in-out infinite}
@@ -51,7 +60,7 @@
   .row>input::placeholder{color:#8a7fa3}
   .picker{position:relative;flex:none}
   .pickbtn{display:flex;align-items:center;gap:8px;background:#fff;color:var(--text);border-radius:18px;padding:10px 12px;font-weight:700;font-size:clamp(15px,4.2vw,18px);box-shadow:0 2px 8px rgba(118,69,217,.12)}
-  .pickbtn:focus-visible,.opt:focus-visible,.sbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .pickbtn:focus-visible,.opt:focus-visible,.sbtn:focus-visible,.trow:focus-visible,.more:focus-visible,.pf:focus-visible,.wallet:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .ti{font-size:1.15em;line-height:1}.chev{font-size:.8em;color:var(--muted)}
   .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;margin:0;padding:6px;list-style:none;width:min(310px,calc(100vw - 52px));max-height:min(56vh,340px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 14px 40px rgba(58,42,94,.28)}
   .opt{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;cursor:pointer}
@@ -75,52 +84,86 @@
   .swap:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 var(--accent-dark),0 0 22px rgba(31,199,212,.55)}
   .swap:disabled{opacity:.6;cursor:default}
   .status{text-align:center;font-size:14px;color:var(--muted);margin-top:12px;min-height:20px;white-space:pre-wrap;word-break:break-word}
-  .status.ok{color:var(--ok)}.status.er{color:var(--err)}.status a{color:var(--purple)}
-  .launches{background:var(--card);border-radius:clamp(26px,5vw,34px);padding:clamp(18px,4vw,28px);margin-top:24px;box-shadow:var(--shadow)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;font-size:14px;color:var(--muted)}
-  .item{display:grid;grid-template-columns:40px 1fr;gap:2px 10px;align-items:center;border-radius:16px;padding:10px;cursor:pointer;background:var(--field);word-break:break-all;color:var(--text)}
-  .item:hover{outline:2px solid var(--accent)}.av{grid-row:span 3;width:40px;height:40px;border-radius:50%}
-  .chip{justify-self:start;font-size:11px;font-weight:700;border-radius:99px;padding:1px 9px;color:#fff;background:#64748b}
-  .chip.ACTIVE{background:#059669}.chip.PENDING{background:#b45309}.chip.MIGRATED{background:var(--purple)}.chip.FLAGGED{background:var(--err)}
-  .item a{color:var(--purple);font-size:12px}.mut{color:var(--muted);font-size:13px}
-  .partner{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:22px;color:var(--muted);font-size:14px}.partner img{height:22px}
+  .status.ok{color:var(--ok)}.status.er{color:var(--err)}.status a{color:var(--purple);text-decoration:underline;font-weight:700}
   .balrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
   .maxbtn{background:var(--purple);color:#fff;border-radius:10px;padding:5px 12px;font-weight:700;font-size:13px}
   .balerr{margin-top:8px;font-size:13px;color:var(--err);word-break:break-word}
   .retry{margin:10px auto 0;display:block;background:var(--purple);color:#fff;border-radius:14px;padding:10px 22px;font-weight:700;font-size:15px}
   .balerr .retry{display:inline-block;margin:6px 0 0;padding:6px 14px;font-size:13px}
   .switchnet{width:100%;margin-top:10px;padding:13px;border-radius:16px;background:var(--accent);color:#fff;font-weight:700;font-size:16px}
-  .status a{text-decoration:underline;font-weight:700}
-  .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.lhead h2{margin:0}
-  .lsub{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.4}
+  /* ----- top tokens card and bottom sheet ----- */
+  .tops{background:var(--card);border-radius:clamp(26px,5vw,34px);padding:clamp(18px,4vw,28px);margin-top:24px;box-shadow:var(--shadow)}
+  .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.lhead h2{margin:0}
   .faucet{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#fff;text-decoration:none;border-radius:14px;padding:9px 14px;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 3px 10px rgba(31,199,212,.35)}
   .faucet:hover{background:var(--accent-dark)}.faucet:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
-  .grid.tokens{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
-  .tok{grid-template-columns:48px 1fr;align-items:start;word-break:normal}
-  .tok .av{width:48px;height:48px;display:grid;place-items:center;font-size:26px;grid-row:auto}
-  .tt{display:flex;flex-direction:column;gap:2px;min-width:0}.tt b{font-size:17px;color:var(--text)}.mono{font-family:ui-monospace,monospace;font-size:12px}
-  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .tok .mini{background:var(--purple);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:13px;text-decoration:none}
-  .tok .mini.ghost{background:#fff;color:var(--purple);box-shadow:inset 0 0 0 1.5px var(--purple)}
+  .trows{display:flex;flex-direction:column;gap:8px}
+  .trow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--field);border-radius:18px;padding:10px 12px;color:var(--text)}
+  .trow:hover{outline:2px solid var(--accent)}
+  .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;flex:none}
+  .tn{display:flex;flex-direction:column;min-width:0;flex:1 1 0}.tn b{font-size:16px}.tn small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tv{display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none;max-width:62%}.tv b{font-size:14px;white-space:nowrap}.tv small{color:var(--muted);font-size:12px}
+  .tnote{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
+  .more{display:grid;place-items:center;width:46px;height:46px;margin:12px auto 0;border-radius:50%;background:var(--field);color:var(--purple)}
+  .more svg{width:22px;height:22px}
+  .sheet-wrap{position:fixed;inset:0;z-index:50}
+  .scrim{position:absolute;inset:0;background:rgba(58,42,94,.5);opacity:0;transition:opacity .2s}
+  .sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-width:560px;height:min(86dvh,760px);background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(58,42,94,.3);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .22s ease-out}
+  .sheet-wrap.open .scrim{opacity:1}.sheet-wrap.open .sheet{transform:none}
+  .grab{width:44px;height:5px;border-radius:3px;background:#cfc8e2;margin:10px auto 0;flex:none}
+  .sh-head{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 8px;flex:none}.sh-head h2{margin:0}
+  .sh-close{width:38px;height:38px;border-radius:50%;background:var(--field);color:var(--text);font-size:18px}
+  .sh-list{flex:1;overflow-y:auto;padding:4px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+  /* ----- launch (placeholder) and portfolio pages ----- */
+  .fbox{background:var(--field);border-radius:clamp(18px,4.4vw,24px);padding:12px 16px;margin-bottom:8px}
+  .fbox label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .fbox input,.fbox textarea{display:block;width:100%;margin-top:6px;border:0;outline:0;background:#fff;border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;color:var(--text);opacity:.65;resize:none}
+  .pcenter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;min-height:200px;flex:1;color:var(--muted)}
+  .pcenter .swap{width:auto;margin:0;padding:15px 34px;font-size:18px}
+  .prow{display:flex;align-items:center;gap:12px;background:var(--field);border-radius:18px;padding:11px 14px;margin-bottom:8px}
+  .prow .pa{margin-left:auto;text-align:right;font-weight:700}
+  .pbody{flex:1;display:flex;flex-direction:column}.pbody>*{flex:none}.pbody>.pcenter{flex:1}
+  .back{display:inline-block;margin-top:14px;color:var(--purple);font-weight:700;text-decoration:none}
+  .partner{position:relative;z-index:1;display:flex;justify-content:center;margin:2px 0 22px}.plogo{display:block;height:28px;width:auto}
+  /* ----- phones: everything below applies to narrow screens only ----- */
   @media (max-width:600px){
-    main{width:70vw;max-width:none;padding:0;margin:76px auto 22px}
-    .card{padding:16px;border-radius:28px}
+    :root{--hdr:clamp(78px,21.5vw,98px);--lane:12vw;--gap:1.2vw;--u:min(1vw,.46vh);--mt:62px}
+    header{height:var(--hdr);padding:0 2vw;display:grid;grid-template-columns:auto 1fr auto;gap:1vw}
+    .brand{gap:1.5vw;justify-self:start}.brand img.logo{width:11.4vw;height:11.4vw}
+    .brand b{font-size:3.9vw}.brand small{font-size:2.3vw;gap:.8vw;margin-top:.4vw}
+    .abadge{padding:.6vw;border-radius:1vw}.abadge img{height:2.3vw}
+    nav{display:flex;gap:1.6vw;justify-self:center}nav a{font-size:3.1vw}
+    .hright{justify-self:end;gap:1vw}
+    .wallet{font-size:3.2vw;padding:2.6vw 2.2vw;border-radius:3.2vw}.wl{display:none}.ws{display:inline}
+    .pf{width:9.4vw;height:9.4vw;border-radius:3vw}.pf svg{width:5.5vw;height:5.5vw}
+    main{width:calc(100vw - 2*(var(--lane) + var(--gap)));max-width:none;padding:0;margin:var(--mt) auto 22px}
+    .card{padding:calc(var(--u)*3.6);border-radius:calc(var(--u)*7.2);display:flex;flex-direction:column;min-height:calc(100dvh - var(--hdr) - var(--mt) - var(--floor) - 33px)}
     .mascot{--m:84px;right:10px}
-    h1{font-size:28px}.sub{font-size:14px;margin-bottom:14px}
-    /* the token button moves up into the label row, so the amount gets the full width of the box */
-    .box{position:relative;padding:14px}
-    .box label{display:block;min-height:44px;line-height:44px;margin-top:-4px}
+    h1{font-size:calc(var(--u)*6.8)}.sub{font-size:calc(var(--u)*3.3);margin-bottom:calc(var(--u)*2.6)}
+    .box{position:relative;padding:calc(var(--u)*3);border-radius:calc(var(--u)*6)}
+    .box label{display:block;font-size:calc(var(--u)*3.1);min-height:calc(var(--u)*9.6);line-height:calc(var(--u)*9.6);margin-top:calc(var(--u)*-.8)}
     .row{display:block;margin-top:0}
-    .row>input{display:block;width:100%;font-size:30px;margin-top:-2px}
-    .picker{position:absolute;top:12px;right:12px}
-    .pickbtn{font-size:18px;padding:10px 11px}
-    .swap{font-size:19px;padding:18px 10px}
-    .slip,.info{font-size:14px}.launches{padding:16px}
+    .row>input{display:block;width:100%;font-size:calc(var(--u)*8.4);margin-top:calc(var(--u)*-.5)}
+    .picker{position:absolute;top:calc(var(--u)*2.4);right:calc(var(--u)*2.8)}
+    .pickbtn{font-size:calc(var(--u)*4.7);padding:calc(var(--u)*2.4) calc(var(--u)*2.8);border-radius:calc(var(--u)*4.6)}
+    .balrow{font-size:calc(var(--u)*3.4);margin-top:calc(var(--u)*1.2)}.maxbtn{font-size:calc(var(--u)*3.4);padding:calc(var(--u)*1.2) calc(var(--u)*3)}
+    .flip{width:calc(var(--u)*12.6);height:calc(var(--u)*12.6);font-size:calc(var(--u)*5.8);margin:calc(var(--u)*-2.4) auto}
+    .slip{flex-wrap:nowrap;justify-content:flex-start;gap:calc(var(--u)*2);margin:calc(var(--u)*3.2) 0 calc(var(--u)*3);font-size:calc(var(--u)*3.4)}
+    .slip>span{flex:none}.sbtns{flex:1;display:grid;grid-template-columns:repeat(3,1fr) 1.3fr;gap:calc(var(--u)*1.5)}
+    .sbtn{padding:calc(var(--u)*2.3) 0;font-size:calc(var(--u)*3.7);border-radius:calc(var(--u)*3.2);text-align:center}
+    .slipin{justify-content:center;gap:1px;padding:0 calc(var(--u)*1.2);font-size:calc(var(--u)*3.7);border-radius:calc(var(--u)*3.2)}
+    .slipin input{width:100%;min-width:0;padding:calc(var(--u)*2.3) 0}
+    .info{margin-top:0;margin-bottom:calc(var(--u)*2.8);font-size:calc(var(--u)*3.4);padding:calc(var(--u)*2.2) calc(var(--u)*3.4);border-radius:calc(var(--u)*4.6)}
+    .irow{padding:calc(var(--u)*.5) 0;gap:calc(var(--u)*2)}.irow b{white-space:nowrap}.lg{display:none}.sh{display:inline}
+    .card .swap{margin-top:auto;font-size:calc(var(--u)*5.1);padding:calc(var(--u)*4.2) 0;border-radius:calc(var(--u)*6.4)}
+    .status{font-size:calc(var(--u)*3.5);margin-top:calc(var(--u)*1.8);min-height:0}.status:empty{display:none}
+    .switchnet{font-size:calc(var(--u)*4);padding:calc(var(--u)*3) 0}
+    .card .pcenter .swap{margin:0;width:auto;padding:calc(var(--u)*4) calc(var(--u)*9);font-size:calc(var(--u)*4.8)}
+    .tops{padding:calc(var(--u)*4.2);border-radius:calc(var(--u)*7)}.tops h2{font-size:calc(var(--u)*4.7)}.faucet{font-size:calc(var(--u)*3.6);padding:calc(var(--u)*2.1) calc(var(--u)*3)}
   }
-  .brand small{white-space:nowrap}
-  @media (max-width:380px){.brand small{font-size:12px}.brand small img{height:16px}.wallet{padding:9px 11px;font-size:13px}}
+  @media (max-width:380px){.brand img.logo{width:10.2vw;height:10.2vw}.brand{gap:1.2vw}.abadge img{height:2.1vw}nav{gap:1.2vw}.wallet{padding:2.6vw 1.8vw}}
   @media (min-width:600px){
-    header{padding:12px 20px}.brand small img{height:26px}nav{display:flex}.wallet{padding:10px 18px;font-size:16px}.brand img.logo{width:44px;height:44px}
+    header{padding:12px 20px}nav{display:flex}.wallet{padding:10px 18px;font-size:16px}.brand img.logo{width:44px;height:44px}
+    .abadge img{height:18px}.pf{width:42px;height:42px}.hright{gap:10px}
     .mascot{right:28px}.sub{font-size:16px;margin-bottom:24px}.row{margin-top:12px;gap:12px}.pickbtn{padding:12px 16px}
     .flip{width:52px;height:52px;font-size:24px}.slip{font-size:16px}.info{font-size:15px}
   }
@@ -128,12 +171,16 @@
 </head>
 <body>
 <header>
-  <div class="brand"><img class="logo" src="octopus.jpg" alt="OctoSwap logo">
-    <div><b>OctoSwap</b><small>powered by <img src="ammora.jpg" alt="Ammora"></small></div></div>
-  <nav><a href="#swapcard">Swap</a><a href="#launches-sec">Launches</a></nav>
-  <button class="wallet" id="connect">Connect wallet</button>
+  <a class="brand" href="#/" aria-label="OctoSwap home"><img class="logo" src="octopus.jpg" alt="OctoSwap logo">
+    <div><b>OctoSwap</b><small>powered by <span class="abadge"><img src="ammora-logo.png" alt="Ammora"></span></small></div></a>
+  <nav><a href="#/" data-route="swap">Swap</a><a href="#/launch" data-route="launch">Launches</a></nav>
+  <div class="hright">
+    <button class="wallet" id="connect" type="button"><span class="wl">Connect wallet</span><span class="ws">Connect</span></button>
+    <a class="pf" id="pfBtn" href="#/portfolio" data-route="portfolio" aria-label="My Portfolio" title="My Portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7"/><path d="M3 12.5h18"/></svg></a>
+  </div>
 </header>
-<main>
+
+<main class="page" id="page-swap" data-page="swap">
   <div class="card" id="swapcard">
     <img class="mascot" src="octopus.jpg" alt="Octopus mascot juggling coins">
     <h1>Swap</h1><p class="sub">GIWA Sepolia testnet. Test tokens only.</p>
@@ -153,18 +200,54 @@
         <label class="slipin"><input id="slip" inputmode="decimal" value="1" aria-label="Custom slippage in percent">%</label></div></div>
     <div class="info" id="info" hidden>
       <div class="irow"><span>Rate</span><b id="iRate"></b></div>
-      <div class="irow"><span>Minimum received</span><b id="iMin"></b></div>
+      <div class="irow"><span><span class="lg">Minimum received</span><span class="sh">Min. received</span></span><b id="iMin"></b></div>
       <div class="irow"><span>Slippage</span><b id="iSlip"></b></div></div>
     <button class="swap" id="swap">Connect wallet to swap</button>
     <div class="status" id="msg" role="status" aria-live="polite"></div>
     <button class="retry" id="retry" type="button" hidden>Retry</button>
   </div>
-  <div class="launches" id="launches-sec">
-    <div class="lhead"><h2>Launches</h2><a class="faucet" id="faucet" href="https://faucet.giwa.io/" target="_blank" rel="noopener noreferrer">💧 Faucet</a></div>
-    <p class="lsub">Tokens you can swap right now. Need test ETH? Get it from the official GIWA faucet.</p>
-    <div class="grid tokens" id="launches"></div></div>
-  <div class="partner"><img src="ammora.jpg" alt="Ammora"></div>
+  <section class="tops" id="tops" aria-labelledby="topsTitle">
+    <div class="lhead"><h2 id="topsTitle">Top tokens, 24h</h2><a class="faucet" id="faucet" href="https://faucet.giwa.io/" target="_blank" rel="noopener noreferrer">💧 Faucet</a></div>
+    <div class="trows" id="topRows"></div>
+    <p class="tnote" id="topNote" hidden></p>
+    <button class="more" id="moreBtn" type="button" aria-label="Show more tokens" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </section>
 </main>
+
+<main class="page" id="page-launch" data-page="launch" hidden>
+  <div class="card">
+    <img class="mascot" src="octopus.jpg" alt="Octopus mascot juggling coins">
+    <h1>Launch a token</h1><p class="sub">Create and configure your own token on GIWA Sepolia. This page is a placeholder, token creation is coming soon.</p>
+    <div class="fbox"><label for="lName">Token name</label><input id="lName" placeholder="e.g. Octo Coin" disabled></div>
+    <div class="fbox"><label for="lSym">Symbol</label><input id="lSym" placeholder="e.g. OCTO" disabled></div>
+    <div class="fbox"><label for="lSupply">Total supply</label><input id="lSupply" placeholder="e.g. 1,000,000" disabled></div>
+    <div class="fbox"><label for="lLiq">Initial liquidity (ETH)</label><input id="lLiq" placeholder="e.g. 0.05" disabled></div>
+    <div class="fbox"><label for="lDesc">Description</label><textarea id="lDesc" rows="2" placeholder="What is your token about?" disabled></textarea></div>
+    <button class="swap" type="button" disabled>Create token (coming soon)</button>
+    <a class="back" href="#/">← Back to Swap</a>
+  </div>
+</main>
+
+<main class="page" id="page-portfolio" data-page="portfolio" hidden>
+  <div class="card">
+    <img class="mascot" src="octopus.jpg" alt="Octopus mascot juggling coins">
+    <h1>My Portfolio</h1><p class="sub" id="pfSub">The tokens in your wallet on GIWA Sepolia.</p>
+    <div id="pfBody" class="pbody"></div>
+  </div>
+</main>
+
+<footer class="partner"><img class="plogo" src="ammora-logo.png" alt="Ammora"></footer>
+
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="sheetTitle">Top tokens, 24h</h2><button class="sh-close" id="sheetClose" type="button" aria-label="Close">✕</button></div>
+    <p class="tnote" id="sheetNote" style="margin:0;padding:0 20px 10px" hidden></p>
+    <div class="sh-list" id="sheetRows"></div>
+  </div>
+</div>
+
 <script type="module" src="/src/main.js"></script>
 
 <!-- ===== UNDERWATER WORLD: sea floor, seaweed, bubbles, fish and a shell ===== -->
@@ -200,7 +283,7 @@
   @keyframes twinkle{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
   /* phones: narrower side panels, smaller seaweed and shell, no fish */
   @media (max-width:900px){.sea{width:22vw}.shell{right:10px;bottom:calc(var(--floor)*.18);width:clamp(72px,20vw,110px)}}
-  @media (max-width:600px){.sea{width:15vw}.weed{--k:.4;height:calc(120px*var(--s,1))}.fish{--fw:34px}}
+  @media (max-width:600px){.sea{width:var(--lane)}.weed{--k:.35;height:calc(120px*var(--s,1))}.fish{--fw:34px}}
   @media (prefers-reduced-motion:reduce){.sea *,.shell *,.sea::before{animation:none!important}}
 </style>
 
