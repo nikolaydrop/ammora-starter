@@ -238,7 +238,7 @@ async function connect() {
     const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
     account = norm(accounts[0]);
     wallet = createWalletClient({ chain, transport: custom(window.ethereum) });
-    $("wallet").textContent = short(account);
+    $("connect").textContent = short(account);
     msg("Wallet connected");
   } catch (e) {
     msg(e.message || "Connection failed", "er");
@@ -249,7 +249,7 @@ async function connect() {
 document.addEventListener("DOMContentLoaded", () => {
   SIDES.forEach(buildPicker);
   
-  const walletBtn = $("wallet");
+  const walletBtn = $("connect");
   if (walletBtn) walletBtn.onclick = connect;
 
   const amt = $("amt");
