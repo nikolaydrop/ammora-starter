@@ -3,7 +3,6 @@
 
 import {
   giwaSepoliaAutoRouteDeployment,
-  AmmoraRouteClient,
   resolveAmmoraFinalizedHead,
 } from "@ammora-protocol/sdk";
 import { createPublicClient, http } from "viem";
@@ -38,14 +37,7 @@ export async function createReadOnlyRoutes() {
   const head = await client.getBlockNumber();
   const verificationBlock = await resolveAmmoraFinalizedHead([client], 12n);
 
-  const routes = await AmmoraRouteClient.create({
-    chainId: deployment.chain.id,
-    rpcUrls: [RPC_URL],
-    verificationBlock,
-  });
-
   return {
-    routes,
     client,
     head,
     verificationBlock,
