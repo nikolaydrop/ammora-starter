@@ -2,11 +2,11 @@
 import { createReadOnlyRoutes, CHAIN_ID } from "./client.mjs";
 
 try {
-  const { routes, head, verificationBlock, deployment } = await createReadOnlyRoutes();
+  const { head, verificationBlock, deployment } = await createReadOnlyRoutes();
 
   console.log("OK: connected and deployment verified");
   console.log("  chain id          :", CHAIN_ID);
-  console.log("  deployment        :", deployment.chain.name);
+  console.log("  deployment        :", deployment.chain.name ?? "GIWA Sepolia");
   console.log("  latest block      :", head.toString());
   console.log("  verified at block :", verificationBlock.toString());
 } catch (err) {
