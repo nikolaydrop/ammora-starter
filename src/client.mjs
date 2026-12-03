@@ -1,6 +1,3 @@
-// Shared read-only client for GIWA Sepolia (chain id 91342)
-// No private keys / no wallet — only reads.
-
 import {
   giwaSepoliaAutoRouteDeployment,
   resolveAmmoraFinalizedHead,
@@ -9,33 +6,28 @@ import { createPublicClient, http } from "viem";
 
 export const CHAIN_ID = 91342;
 const deployment = giwaSepoliaAutoRouteDeployment;
-
-// Public RPC for GIWA Sepolia
 const RPC_URL = "https://sepolia-rpc.giwa.io";
 
 export async function createReadOnlyRoutes() {
-  if (deployment.chain.id !== CHAIN_ID) {
-    throw new Error(`Expected chain ${CHAIN_ID}, got ${deployment.chain.id}`);
-  }
+  console.log("1. Starting...");
+  console.log("2. deployment.chain.id =", deployment?.chain?.id);
 
   const client = createPublicClient({
     chain: {
-      id: deployment.chain.id,
-      name: deployment.chain.name ?? "GIWA Sepolia",
-      nativeCurrency: deployment.chain.nativeCurrency ?? {
-        name: "Ether",
-        symbol: "ETH",
-        decimals: 18,
-      },
-      rpcUrls: {
-        default: { http: [RPC_URL] },
-      },
+      id: 91342,
+      name: "GIWA Sepolia",
+      nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+      rpcUrls: { default: { http: [RPC_URL] } },
     },
     transport: http(RPC_URL),
   });
 
+  console.log("3. Client created, getting block number...");
   const head = await client.getBlockNumber();
+  console.log("4. Latest block =", head.toString());
+
   const verificationBlock = await resolveAmmoraFinalizedHead([client], 12n);
+  console.log("5. Verification block =", verificationBlock.toString());
 
   return {
     client,
