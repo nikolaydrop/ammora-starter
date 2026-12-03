@@ -1,11 +1,12 @@
-// Read-only connectivity check against GIWA Sepolia (testnet).
+// Read-only connectivity check against GIWA Sepolia
 import { createReadOnlyRoutes, CHAIN_ID } from "./client.mjs";
 
 try {
-  const { routes, head, verificationBlock } = await createReadOnlyRoutes();
+  const { routes, head, verificationBlock, deployment } = await createReadOnlyRoutes();
+
   console.log("OK: connected and deployment verified");
   console.log("  chain id          :", CHAIN_ID);
-  console.log("  deployment        :", routes.deployment.chainName);
+  console.log("  deployment        :", deployment.chain.name);
   console.log("  latest block      :", head.toString());
   console.log("  verified at block :", verificationBlock.toString());
 } catch (err) {
