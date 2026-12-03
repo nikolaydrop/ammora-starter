@@ -1,4 +1,4 @@
-/ Shared read-only client for GIWA Sepolia (chain id 91342)
+// Shared read-only client for GIWA Sepolia (chain id 91342)
 // No private keys / no wallet — only reads.
 
 import {
@@ -22,8 +22,12 @@ export async function createReadOnlyRoutes() {
   const client = createPublicClient({
     chain: {
       id: deployment.chain.id,
-      name: deployment.chain.name,
-      nativeCurrency: deployment.chain.nativeCurrency,
+      name: deployment.chain.name ?? "GIWA Sepolia",
+      nativeCurrency: deployment.chain.nativeCurrency ?? {
+        name: "Ether",
+        symbol: "ETH",
+        decimals: 18,
+      },
       rpcUrls: {
         default: { http: [RPC_URL] },
       },
@@ -48,3 +52,6 @@ export async function createReadOnlyRoutes() {
     deployment,
   };
 }
+
+
+
