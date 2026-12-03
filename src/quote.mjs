@@ -1,6 +1,6 @@
 // Read-only swap quote (exact input). Does NOT send any transaction.
 // Usage: npm run quote -- <tokenIn> <tokenOut> <amountInRaw> [slippageBps]
-// amountInRaw is in the token's smallest unit (18 decimals: 1 token = 1000000000000000000).
+
 import { isAddress } from "viem";
 import { createReadOnlyRoutes } from "./client.mjs";
 
@@ -13,17 +13,19 @@ if (!isAddress(tokenIn ?? "") || !isAddress(tokenOut ?? "") || !/^\d+$/.test(amo
 
 try {
   const { routes } = await createReadOnlyRoutes();
+
   const quote = await routes.quoteExactIn({
     tokenIn,
     tokenOut,
     amountIn: BigInt(amount),
     slippageBps: Number(slippage),
   });
-  console.log("expected out :", quote.expectedAmountOut.toString());
-  console.log("minimum out  :", quote.minimumAmountOut.toString());
-  console.log("price impact :", quote.priceImpactBps?.toString() ?? "n/a", "bps");
-  console.log("hops         :", quote.hops.length);
-  console.log("quote block  :", quote.quoteBlockNumber.toString());
+
+  console.log("expected out :", quote.expectedAmountOut?.toString?.() ?? quote.expectedAmountOut);
+  console.log("minimum out  :", quote.minimumAmountOut?.toString?.() ?? quote.minimumAmountOut);
+  console.log("price impact :", quote.priceImpactBps?.toString?.() ?? "n/a", "bps");
+  console.log("hops         :", quote.hops?.length ?? "n/a");
+  console.log("quote block  :", quote.quoteBlockNumber?.toString?.() ?? "n/a");
 } catch (err) {
   console.error("FAILED:", err?.code ?? "", err?.message ?? err);
   process.exitCode = 1;
