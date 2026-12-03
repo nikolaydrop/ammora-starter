@@ -1,4 +1,4 @@
-// Shared read-only client for GIWA Sepolia (chain id 91342)
+/ Shared read-only client for GIWA Sepolia (chain id 91342)
 // No private keys / no wallet — only reads.
 
 import {
@@ -11,6 +11,9 @@ import { createPublicClient, http } from "viem";
 export const CHAIN_ID = 91342;
 const deployment = giwaSepoliaAutoRouteDeployment;
 
+// Public RPC for GIWA Sepolia
+const RPC_URL = "https://sepolia-rpc.giwa.io";
+
 export async function createReadOnlyRoutes() {
   if (deployment.chain.id !== CHAIN_ID) {
     throw new Error(`Expected chain ${CHAIN_ID}, got ${deployment.chain.id}`);
@@ -22,10 +25,10 @@ export async function createReadOnlyRoutes() {
       name: deployment.chain.name,
       nativeCurrency: deployment.chain.nativeCurrency,
       rpcUrls: {
-        default: { http: deployment.rpcUrls },
+        default: { http: [RPC_URL] },
       },
     },
-    transport: http(deployment.rpcUrls[0]),
+    transport: http(RPC_URL),
   });
 
   const head = await client.getBlockNumber();
@@ -33,7 +36,7 @@ export async function createReadOnlyRoutes() {
 
   const routes = await AmmoraRouteClient.create({
     chainId: deployment.chain.id,
-    rpcUrls: deployment.rpcUrls,
+    rpcUrls: [RPC_URL],
     verificationBlock,
   });
 
